@@ -66,6 +66,7 @@ static constexpr absl::string_view kSimpleMultiSubgraph =
     "multi_subgraph.tflite";
 static constexpr absl::string_view kCstMultiSubgraph =
     "cst_multi_subgraph.tflite";
+static constexpr absl::string_view kAddCstOffset = "add_cst_offset.tflite";
 
 // Load a model, then serialize and re-load. Used to test serialization.
 Expected<Model> LoadModelThroughRoundTrip(absl::string_view filename) {
@@ -188,6 +189,21 @@ TEST(ModelLoadTest, WithSignature) {
   EXPECT_EQ(signature->get().InputNames().size(), 1);
   EXPECT_EQ(signature->get().OutputNames().size(), 1);
   EXPECT_EQ(&signature->get().GetSubgraph(), litert_model.MainSubgraph());
+}
+
+TEST(ModelLoadTest, WithOffset) {
+  auto model = litert::testing::LoadTestFileModel(kAddCstOffset);
+  auto& litert_model = *model.Get();
+  auto& main = *litert_model.MainSubgraph();
+  auto& op = main.Op(0);
+  const auto op_inputs = op.Inputs();
+  auto* cst = op.Inputs().back();
+  auto data = Tensor(cst).WeightsData<float>();
+  ASSERT_TRUE(data);
+  EXPECT_THAT(data->data()[0], FloatEq(1.0));
+  EXPECT_THAT(data->data()[1], FloatEq(2.0));
+  EXPECT_THAT(data->data()[2], FloatEq(3.0));
+  EXPECT_THAT(data->data()[3], FloatEq(4.0));
 }
 
 TEST(ModelSerializeTest, WithSignature) {
