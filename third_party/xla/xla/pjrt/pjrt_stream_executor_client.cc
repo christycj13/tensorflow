@@ -113,6 +113,7 @@ limitations under the License.
 #include "xla/pjrt/pjrt_compiler.h"
 #include "xla/pjrt/pjrt_executable.h"
 #include "xla/pjrt/pjrt_future.h"
+#include "xla/pjrt/profiling/device_runtime_profiling.h"
 #include "xla/pjrt/semaphore.h"
 #include "xla/pjrt/tracked_device_buffer.h"
 #include "xla/pjrt/transpose.h"
@@ -2872,6 +2873,7 @@ PjRtStreamExecutorLoadedExecutable::EnqueueExecution(
         device_state->compute_semaphore().ScopedAcquire(1));
   }
 
+  const uint64_t start_time_ns = tsl::Env::Default()->NowNanos();
   absl::StatusOr<ExecutionOutput> result_buffer_or_status =
       executables_[executable_idx]->RunAsync(std::move(execution_inputs),
                                              run_options);
@@ -2882,6 +2884,10 @@ PjRtStreamExecutorLoadedExecutable::EnqueueExecution(
   if (!result_buffer_or_status.ok()) {
     return result_buffer_or_status.status();
   }
+
+  // Measure device time after execution completes.
+  compute_callbacks.push_back(MaybeRecordDeviceTimeMeasurement(
+      start_time_ns, compile_options_.device_type));
 
   if (device_state->allocation_model() == LocalDeviceState::kSynchronous) {
     ExecutionOutput& execution_output = result_buffer_or_status.value();

@@ -279,6 +279,7 @@ cc_library(
         "//xla/client:executable_build_options",
         "//xla/ffi:execution_context",
         "//xla/hlo/ir:hlo",
+        "//xla/pjrt/profiling:device_time_measurement",
         "//xla/service:buffer_assignment",
         "//xla/service:compiler",
         "//xla/service:computation_layout",
@@ -508,6 +509,7 @@ cc_library(
         "//xla/hlo/builder:xla_computation",
         "//xla/hlo/ir:hlo",
         "//xla/pjrt/distributed:protocol_proto_cc",
+        "//xla/pjrt/profiling:device_runtime_profiling",
         "//xla/service:compiler",
         "//xla/service:computation_layout",
         "//xla/service:computation_placer",
@@ -554,6 +556,33 @@ cc_library(
     ],
 )
 
+cc_library(
+    name = "pjrt_stream_executor_client_test_util",
+    testonly = True,
+    srcs = ["pjrt_stream_executor_client_test_util.cc"],
+    hdrs = ["pjrt_stream_executor_client_test_util.h"],
+    deps = [
+        ":local_device_state",
+        ":pjrt_client",
+        ":pjrt_executable",
+        ":pjrt_stream_executor_client",
+        "//xla:shape_util",
+        "//xla:status_macros",
+        "//xla:xla_data_proto_cc",
+        "//xla/client:client_library",
+        "//xla/client:local_client",
+        "//xla/hlo/builder:xla_builder",
+        "//xla/pjrt/profiling:device_time_measurement",
+        "//xla/service:platform_util",
+        "//xla/stream_executor:platform",
+        "//xla/stream_executor:stream_executor_h",
+        "@com_google_absl//absl/functional:any_invocable",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:statusor",
+        "@local_tsl//tsl/platform:statusor",
+    ],
+)
+
 xla_cc_test(
     name = "pjrt_stream_executor_client_test",
     srcs = ["pjrt_stream_executor_client_test.cc"],
@@ -561,6 +590,7 @@ xla_cc_test(
         ":pjrt_client",
         ":pjrt_future",
         ":pjrt_stream_executor_client",
+        ":pjrt_stream_executor_client_test_util",
         "//xla:literal",
         "//xla:literal_comparison",
         "//xla:literal_util",
@@ -576,8 +606,6 @@ xla_cc_test(
         "@com_google_absl//absl/functional:any_invocable",
         "@com_google_absl//absl/synchronization",
         "@com_google_googletest//:gtest_main",
-        "@local_tsl//tsl/platform:status",
-        "@local_tsl//tsl/platform:statusor",
     ],
 )
 
